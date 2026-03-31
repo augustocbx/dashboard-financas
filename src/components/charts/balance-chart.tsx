@@ -43,7 +43,7 @@ export function BalanceChart({ data }: { data: BalanceData[] }) {
         <Area
           type="monotone"
           dataKey="balance"
-          name="Balance"
+          name="Saldo"
           stroke="var(--primary)"
           fill="var(--primary)"
           fillOpacity={0.1}

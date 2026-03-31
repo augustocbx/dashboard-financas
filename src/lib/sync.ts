@@ -17,14 +17,14 @@ export async function syncAll() {
     const accounts = await pierre.getAccounts();
     for (const a of accounts) {
       db.upsertAccount({
-        account_id: a.accountId,
-        provider_code: a.providerCode,
-        account_name: a.accountName,
-        account_type: a.accountType,
-        account_subtype: a.accountSubtype,
-        balance: a.accountBalance,
-        currency_code: a.accountCurrencyCode,
-        marketing_name: a.accountMarketingName,
+        account_id: a.id,
+        provider_code: a.name,
+        account_name: a.customName || a.name,
+        account_type: a.type,
+        account_subtype: a.subtype,
+        balance: parseFloat(a.balance),
+        currency_code: a.currencyCode,
+        marketing_name: a.marketingName ?? "",
         extra_data: JSON.stringify({
           bankData: a.bankData,
           creditData: a.creditData,
@@ -53,15 +53,15 @@ export async function syncAll() {
         description: tx.description,
         category: tx.category,
         currency_code: tx.currency_code,
-        amount: tx.amount,
-        balance: tx.balance,
-        date: tx.date,
+        amount: parseFloat(tx.amount),
+        balance: 0,
+        date: tx.date.slice(0, 10),
         type: tx.type,
         status: tx.status,
         account_name: tx.account_name,
         account_type: tx.account_type,
         account_subtype: tx.account_subtype,
-        account_marketing_name: tx.account_marketing_name,
+        account_marketing_name: tx.item_bank_name ?? "",
       });
       results.transactions++;
     }
@@ -78,7 +78,7 @@ export async function syncAll() {
     const today = format(new Date(), "yyyy-MM-dd");
     db.upsertBalanceHistory(
       today,
-      balance.totalBalance,
+      balance.total_balance,
       JSON.stringify(balance.accounts)
     );
     results.balance = true;

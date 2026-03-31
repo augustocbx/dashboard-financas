@@ -43,8 +43,8 @@ export function MonthlyChart({ data }: { data: MonthlyData[] }) {
           }
         />
         <Legend />
-        <Bar dataKey="income" name="Income" fill="var(--success)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="expenses" name="Expenses" fill="var(--destructive)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="income" name="Receita" fill="var(--success)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="expenses" name="Gastos" fill="var(--destructive)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

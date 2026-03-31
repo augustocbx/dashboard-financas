@@ -8,15 +8,17 @@ import {
   Wallet,
   TrendingUp,
   Lightbulb,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const nav = [
-  { href: "/", label: "Home", icon: LayoutDashboard },
-  { href: "/transactions", label: "Txns", icon: ArrowLeftRight },
-  { href: "/accounts", label: "Accounts", icon: Wallet },
-  { href: "/investments", label: "Invest", icon: TrendingUp },
+  { href: "/", label: "Painel", icon: LayoutDashboard },
+  { href: "/transactions", label: "Transações", icon: ArrowLeftRight },
+  { href: "/accounts", label: "Contas", icon: Wallet },
+  { href: "/investments", label: "Invest.", icon: TrendingUp },
   { href: "/insights", label: "Insights", icon: Lightbulb },
+  { href: "/settings", label: "Config.", icon: Settings },
 ];
 
 export function MobileNav() {

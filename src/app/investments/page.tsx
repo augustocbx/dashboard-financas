@@ -53,7 +53,7 @@ export default function InvestmentsPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center text-muted-foreground">
-        Loading...
+        Carregando...
       </div>
     );
   }
@@ -65,11 +65,11 @@ export default function InvestmentsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Investments</h1>
+      <h1 className="text-2xl font-bold">Investimentos</h1>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between mb-2">
-          <CardTitle>Total Invested</CardTitle>
+          <CardTitle>Total Investido</CardTitle>
           <PiggyBank className="h-5 w-5 text-accent" />
         </CardHeader>
         <CardValue className="text-accent">
@@ -82,7 +82,7 @@ export default function InvestmentsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Distribution
+                Distribuição
               </CardTitle>
             </CardHeader>
             <ResponsiveContainer width="100%" height={300}>
@@ -119,7 +119,7 @@ export default function InvestmentsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Positions
+                Posições
               </CardTitle>
             </CardHeader>
             <div className="space-y-3">
@@ -146,7 +146,7 @@ export default function InvestmentsPage() {
       ) : (
         <Card>
           <div className="flex h-40 items-center justify-center text-muted-foreground">
-            No investments found. Sync with Pierre to get started.
+            Nenhum investimento encontrado. Sincronize com Pierre para começar.
           </div>
         </Card>
       )}

@@ -194,11 +194,40 @@ export function getAccountNames(): string[] {
   return rows.map((r) => r.account_name);
 }
 
+// ── Excluded Categories ──
+
+export function getExcludedCategories(): string[] {
+  const rows = getDb()
+    .prepare("SELECT category FROM excluded_categories ORDER BY category")
+    .all() as Array<{ category: string }>;
+  return rows.map((r) => r.category);
+}
+
+export function addExcludedCategory(category: string) {
+  getDb()
+    .prepare("INSERT OR IGNORE INTO excluded_categories (category) VALUES (?)")
+    .run(category);
+}
+
+export function removeExcludedCategory(category: string) {
+  getDb()
+    .prepare("DELETE FROM excluded_categories WHERE category = ?")
+    .run(category);
+}
+
 // ── Aggregations ──
 
+function expenseCategoryFilter(): { sql: string; params: string[] } {
+  const excluded = getExcludedCategories();
+  if (excluded.length === 0) return { sql: "1=1", params: [] };
+  const placeholders = excluded.map(() => "?").join(", ");
+  return { sql: `category NOT IN (${placeholders})`, params: excluded };
+}
+
 export function getExpensesByCategory(startDate?: string, endDate?: string) {
-  const conditions = ["type = 'DEBIT'"];
-  const params: string[] = [];
+  const ecf = expenseCategoryFilter();
+  const conditions = ["type = 'DEBIT'", ecf.sql];
+  const params: string[] = [...ecf.params];
 
   if (startDate) {
     conditions.push("date >= ?");
@@ -221,18 +250,19 @@ export function getExpensesByCategory(startDate?: string, endDate?: string) {
 }
 
 export function getMonthlyTotals(months = 12) {
+  const ecf = expenseCategoryFilter();
   return getDb()
     .prepare(
       `SELECT
          strftime('%Y-%m', date) as month,
-         SUM(CASE WHEN type = 'CREDIT' THEN amount ELSE 0 END) as income,
-         SUM(CASE WHEN type = 'DEBIT' THEN ABS(amount) ELSE 0 END) as expenses
+         SUM(CASE WHEN type = 'CREDIT' AND ${ecf.sql} THEN amount ELSE 0 END) as income,
+         SUM(CASE WHEN type = 'DEBIT' AND ${ecf.sql} THEN ABS(amount) ELSE 0 END) as expenses
        FROM transactions
        WHERE date >= date('now', ?)
        GROUP BY month
        ORDER BY month`
     )
-    .all(`-${months} months`) as Array<{
+    .all(...ecf.params, ...ecf.params, `-${months} months`) as Array<{
     month: string;
     income: number;
     expenses: number;
@@ -240,8 +270,9 @@ export function getMonthlyTotals(months = 12) {
 }
 
 export function getTotalExpenses(startDate?: string, endDate?: string): number {
-  const conditions = ["type = 'DEBIT'"];
-  const params: string[] = [];
+  const ecf = expenseCategoryFilter();
+  const conditions = ["type = 'DEBIT'", ecf.sql];
+  const params: string[] = [...ecf.params];
 
   if (startDate) {
     conditions.push("date >= ?");
@@ -262,8 +293,9 @@ export function getTotalExpenses(startDate?: string, endDate?: string): number {
 }
 
 export function getTotalIncome(startDate?: string, endDate?: string): number {
-  const conditions = ["type = 'CREDIT'"];
-  const params: string[] = [];
+  const ecf = expenseCategoryFilter();
+  const conditions = ["type = 'CREDIT'", ecf.sql];
+  const params: string[] = [...ecf.params];
 
   if (startDate) {
     conditions.push("date >= ?");

@@ -1,4 +1,5 @@
 import { getDb } from "./db/schema";
+import { getExcludedCategories } from "./db/queries";
 
 export interface Insight {
   type: "warning" | "info" | "success" | "trend";
@@ -7,9 +8,17 @@ export interface Insight {
   value?: string;
 }
 
+function excludedFilter(): { sql: string; params: string[] } {
+  const excluded = getExcludedCategories();
+  if (excluded.length === 0) return { sql: "1=1", params: [] };
+  const placeholders = excluded.map(() => "?").join(", ");
+  return { sql: `category NOT IN (${placeholders})`, params: excluded };
+}
+
 export function generateInsights(): Insight[] {
   const insights: Insight[] = [];
   const db = getDb();
+  const ecf = excludedFilter();
 
   // Month-over-month comparison
   const momData = db
@@ -19,12 +28,12 @@ export function generateInsights(): Insight[] {
          SUM(CASE WHEN type = 'DEBIT' THEN ABS(amount) ELSE 0 END) as expenses,
          SUM(CASE WHEN type = 'CREDIT' THEN amount ELSE 0 END) as income
        FROM transactions
-       WHERE date >= date('now', '-2 months')
+       WHERE date >= date('now', '-2 months') AND ${ecf.sql}
        GROUP BY month
        ORDER BY month DESC
        LIMIT 2`
     )
-    .all() as Array<{ month: string; expenses: number; income: number }>;
+    .all(...ecf.params) as Array<{ month: string; expenses: number; income: number }>;
 
   if (momData.length === 2) {
     const [current, previous] = momData;
@@ -34,22 +43,22 @@ export function generateInsights(): Insight[] {
     if (pct > 10) {
       insights.push({
         type: "warning",
-        title: "Spending increased",
-        description: `Expenses increased ${pct.toFixed(0)}% compared to last month (${current.month} vs ${previous.month}).`,
+        title: "Gastos aumentaram",
+        description: `Gastos aumentaram ${pct.toFixed(0)}% em relação ao mês anterior (${current.month} vs ${previous.month}).`,
         value: `+${pct.toFixed(0)}%`,
       });
     } else if (pct < -10) {
       insights.push({
         type: "success",
-        title: "Spending decreased",
-        description: `Expenses decreased ${Math.abs(pct).toFixed(0)}% compared to last month.`,
+        title: "Gastos diminuíram",
+        description: `Gastos diminuíram ${Math.abs(pct).toFixed(0)}% em relação ao mês anterior.`,
         value: `${pct.toFixed(0)}%`,
       });
     } else {
       insights.push({
         type: "info",
-        title: "Spending stable",
-        description: `Expenses are roughly the same as last month (${pct > 0 ? "+" : ""}${pct.toFixed(0)}%).`,
+        title: "Gastos estáveis",
+        description: `Gastos praticamente iguais ao mês anterior (${pct > 0 ? "+" : ""}${pct.toFixed(0)}%).`,
       });
     }
   }
@@ -59,40 +68,52 @@ export function generateInsights(): Insight[] {
     .prepare(
       `SELECT category, SUM(ABS(amount)) as total
        FROM transactions
-       WHERE type = 'DEBIT' AND date >= date('now', 'start of month')
+       WHERE type = 'DEBIT' AND date >= date('now', 'start of month') AND ${ecf.sql}
        GROUP BY category
        ORDER BY total DESC
        LIMIT 3`
     )
-    .all() as Array<{ category: string; total: number }>;
+    .all(...ecf.params) as Array<{ category: string; total: number }>;
 
   if (topCategories.length > 0) {
     const names = topCategories.map((c) => c.category).join(", ");
     insights.push({
       type: "info",
-      title: "Top spending categories",
-      description: `This month: ${names}.`,
+      title: "Categorias com mais gastos",
+      description: `Este mês: ${names}.`,
     });
   }
 
-  // Recurring expenses detection (same description appearing 3+ months)
-  const recurring = db
+  // New recurring expenses (appeared 2+ of the last 3 months, but not before that)
+  const newRecurring = db
     .prepare(
-      `SELECT description, COUNT(DISTINCT strftime('%Y-%m', date)) as months, AVG(ABS(amount)) as avg_amount
-       FROM transactions
-       WHERE type = 'DEBIT' AND date >= date('now', '-6 months')
-       GROUP BY description
-       HAVING months >= 3
-       ORDER BY avg_amount DESC
+      `SELECT r.description, r.months_recent, r.avg_amount
+       FROM (
+         SELECT description,
+                COUNT(DISTINCT strftime('%Y-%m', date)) as months_recent,
+                AVG(ABS(amount)) as avg_amount
+         FROM transactions
+         WHERE type = 'DEBIT' AND date >= date('now', '-3 months') AND ${ecf.sql}
+         GROUP BY description
+         HAVING months_recent >= 2
+       ) r
+       LEFT JOIN (
+         SELECT DISTINCT description
+         FROM transactions
+         WHERE type = 'DEBIT' AND date < date('now', '-3 months') AND date >= date('now', '-9 months')
+       ) old ON r.description = old.description
+       WHERE old.description IS NULL
+       ORDER BY r.avg_amount DESC
        LIMIT 5`
     )
-    .all() as Array<{ description: string; months: number; avg_amount: number }>;
+    .all(...ecf.params) as Array<{ description: string; months_recent: number; avg_amount: number }>;
 
-  if (recurring.length > 0) {
+  if (newRecurring.length > 0) {
+    const names = newRecurring.map((r) => r.description).slice(0, 3).join(", ");
     insights.push({
       type: "info",
-      title: "Recurring expenses detected",
-      description: `${recurring.length} recurring expenses found. Top: ${recurring[0].description}.`,
+      title: "Novos gastos recorrentes",
+      description: `${newRecurring.length} novos gastos recorrentes nos últimos meses: ${names}.`,
     });
   }
 
@@ -104,7 +125,7 @@ export function generateInsights(): Insight[] {
                 strftime('%Y-%m', date) as month,
                 SUM(ABS(amount)) as total
          FROM transactions
-         WHERE type = 'DEBIT' AND date >= date('now', '-3 months')
+         WHERE type = 'DEBIT' AND date >= date('now', '-3 months') AND ${ecf.sql}
          GROUP BY category, month
        ),
        trend AS (
@@ -121,7 +142,7 @@ export function generateInsights(): Insight[] {
        ORDER BY current_month DESC
        LIMIT 3`
     )
-    .all() as Array<{
+    .all(...ecf.params) as Array<{
     category: string;
     current_month: number;
     prev_month: number;
@@ -131,8 +152,8 @@ export function generateInsights(): Insight[] {
   for (const cat of growingCategories) {
     insights.push({
       type: "trend",
-      title: `${cat.category} trending up`,
-      description: `Spending in "${cat.category}" has been increasing for 3 consecutive months.`,
+      title: `${cat.category} em alta`,
+      description: `Gastos em "${cat.category}" vêm aumentando há 3 meses consecutivos.`,
     });
   }
 
@@ -142,7 +163,7 @@ export function generateInsights(): Insight[] {
       `WITH cat_avg AS (
          SELECT category, AVG(ABS(amount)) as avg_amount
          FROM transactions
-         WHERE type = 'DEBIT' AND date >= date('now', '-3 months')
+         WHERE type = 'DEBIT' AND date >= date('now', '-3 months') AND ${ecf.sql}
          GROUP BY category
          HAVING COUNT(*) >= 5
        )
@@ -152,10 +173,14 @@ export function generateInsights(): Insight[] {
        WHERE t.type = 'DEBIT'
          AND t.date >= date('now', '-1 month')
          AND ABS(t.amount) > ca.avg_amount * 3
+         AND t.description NOT LIKE '%GASTOS CARTAO%'
+         AND t.description NOT LIKE '%PAGAMENTO%CREDITO%'
+         AND t.description NOT LIKE '%DOCTO:%'
+         AND ${ecf.sql}
        ORDER BY ABS(t.amount) DESC
        LIMIT 3`
     )
-    .all() as Array<{
+    .all(...ecf.params, ...ecf.params) as Array<{
     description: string;
     category: string;
     amount: number;
@@ -166,8 +191,8 @@ export function generateInsights(): Insight[] {
   for (const u of unusual) {
     insights.push({
       type: "warning",
-      title: "Unusual spending detected",
-      description: `"${u.description}" (${u.category}) on ${u.date} was ${(u.amount / u.avg_amount).toFixed(1)}x the category average.`,
+      title: "Gasto incomum detectado",
+      description: `"${u.description}" (${u.category}) em ${u.date} foi ${(u.amount / u.avg_amount).toFixed(1)}x a média da categoria.`,
     });
   }
 

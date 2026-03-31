@@ -53,7 +53,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
-        <div className="text-muted-foreground">Loading dashboard...</div>
+        <div className="text-muted-foreground">Carregando painel...</div>
       </div>
     );
   }
@@ -61,9 +61,9 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
-        <p className="text-destructive">{error || "Failed to load data"}</p>
+        <p className="text-destructive">{error || "Falha ao carregar dados"}</p>
         <p className="text-sm text-muted-foreground">
-          Click &quot;Sync with Pierre&quot; in the sidebar to fetch your data.
+          Clique em &quot;Sincronizar com Pierre&quot; na barra lateral para buscar seus dados.
         </p>
       </div>
     );
@@ -72,10 +72,10 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">Painel</h1>
         {data.lastSync && (
           <span className="text-xs text-muted-foreground">
-            Last sync: {new Date(data.lastSync.completed_at).toLocaleString("pt-BR")}
+            Última sync: {new Date(data.lastSync.completed_at).toLocaleString("pt-BR")}
           </span>
         )}
       </div>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between mb-2">
-            <CardTitle>Total Balance</CardTitle>
+            <CardTitle>Saldo Total</CardTitle>
             <Wallet className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardValue className="text-primary">
@@ -94,7 +94,7 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between mb-2">
-            <CardTitle>Expenses (month)</CardTitle>
+            <CardTitle>Gastos (mês)</CardTitle>
             <TrendingDown className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardValue className="text-destructive">
@@ -104,7 +104,7 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between mb-2">
-            <CardTitle>Income (month)</CardTitle>
+            <CardTitle>Receita (mês)</CardTitle>
             <TrendingUp className="h-4 w-4 text-success" />
           </CardHeader>
           <CardValue className="text-success">
@@ -114,7 +114,7 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between mb-2">
-            <CardTitle>Total Invested</CardTitle>
+            <CardTitle>Total Investido</CardTitle>
             <PiggyBank className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardValue className="text-accent">
@@ -128,7 +128,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground">
-              Monthly Income vs Expenses
+              Receitas vs Gastos Mensais
             </CardTitle>
           </CardHeader>
           {data.monthlyTotals.length > 0 ? (
@@ -141,7 +141,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground">
-              Expenses by Category
+              Gastos por Categoria
             </CardTitle>
           </CardHeader>
           {data.expensesByCategory.length > 0 ? (
@@ -157,7 +157,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground">
-              Balance Evolution
+              Evolução do Saldo
             </CardTitle>
           </CardHeader>
           <BalanceChart data={data.balanceHistory} />
@@ -226,7 +226,7 @@ function InsightCard({
 function EmptyState() {
   return (
     <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
-      No data yet. Sync with Pierre to get started.
+      Sem dados. Sincronize com Pierre para começar.
     </div>
   );
 }

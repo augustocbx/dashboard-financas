@@ -66,7 +66,7 @@ export default function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Transactions</h1>
+      <h1 className="text-2xl font-bold">Transações</h1>
 
       {/* Filters */}
       <Card>
@@ -93,7 +93,7 @@ export default function TransactionsPage() {
               setFilters((f) => ({ ...f, category: e.target.value }));
               setPage(0);
             }}
-            placeholder="All categories"
+            placeholder="Todas categorias"
             options={categories.map((c) => ({ value: c, label: c }))}
             className="w-48"
           />
@@ -103,7 +103,7 @@ export default function TransactionsPage() {
               setFilters((f) => ({ ...f, accountName: e.target.value }));
               setPage(0);
             }}
-            placeholder="All accounts"
+            placeholder="Todas contas"
             options={accountNames.map((a) => ({ value: a, label: a }))}
             className="w-48"
           />
@@ -113,10 +113,10 @@ export default function TransactionsPage() {
               setFilters((f) => ({ ...f, type: e.target.value }));
               setPage(0);
             }}
-            placeholder="All types"
+            placeholder="Todos tipos"
             options={[
-              { value: "DEBIT", label: "Debit" },
-              { value: "CREDIT", label: "Credit" },
+              { value: "DEBIT", label: "Débito" },
+              { value: "CREDIT", label: "Crédito" },
             ]}
             className="w-32"
           />
@@ -133,7 +133,7 @@ export default function TransactionsPage() {
               setPage(0);
             }}
           >
-            Clear
+            Limpar
           </Button>
         </div>
       </Card>
@@ -142,11 +142,11 @@ export default function TransactionsPage() {
       <Card className="p-0 overflow-hidden">
         {loading ? (
           <div className="flex h-40 items-center justify-center text-muted-foreground">
-            Loading...
+            Carregando...
           </div>
         ) : transactions.length === 0 ? (
           <div className="flex h-40 items-center justify-center text-muted-foreground">
-            No transactions found
+            Nenhuma transação encontrada
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -154,19 +154,19 @@ export default function TransactionsPage() {
               <thead>
                 <tr className="border-b border-border bg-muted/50">
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                    Date
+                    Data
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                    Description
+                    Descrição
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                    Category
+                    Categoria
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                    Account
+                    Conta
                   </th>
                   <th className="px-4 py-3 text-right font-medium text-muted-foreground">
-                    Amount
+                    Valor
                   </th>
                 </tr>
               </thead>
@@ -220,7 +220,7 @@ export default function TransactionsPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
             <span className="text-sm text-muted-foreground">
-              {total} transactions
+              {total} transações
             </span>
             <div className="flex items-center gap-2">
               <Button

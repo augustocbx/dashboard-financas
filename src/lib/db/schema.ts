@@ -75,5 +75,29 @@ function initSchema(db: Database.Database) {
     );
 
     CREATE UNIQUE INDEX IF NOT EXISTS idx_balance_history_date ON balance_history(date);
+
+    CREATE TABLE IF NOT EXISTS excluded_categories (
+      category TEXT PRIMARY KEY
+    );
   `);
+
+  // Seed default excluded categories
+  const defaults = [
+    "Renda fixa",
+    "Pagamento de cartão de crédito",
+    "Transferência mesma titularidade",
+    "Transferências",
+    "Investimentos",
+    "Aplicação",
+    "Resgate",
+    "Fundos multimercado",
+    "Financiamento imobiliário",
+    "DINHEIRO GENY",
+  ];
+  const insert = db.prepare(
+    "INSERT OR IGNORE INTO excluded_categories (category) VALUES (?)"
+  );
+  for (const cat of defaults) {
+    insert.run(cat);
+  }
 }

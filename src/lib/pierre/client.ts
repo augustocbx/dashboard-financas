@@ -3,7 +3,6 @@ import type {
   PierreAccount,
   PierreBalance,
   PierreTransaction,
-  PierreCategoriesResponse,
   PierreSyncResult,
 } from "./types";
 
@@ -49,10 +48,7 @@ async function pierreRequest<T>(
 }
 
 export async function getAccounts(): Promise<PierreAccount[]> {
-  const data = await pierreRequest<{ accounts: PierreAccount[] }>(
-    "/get-accounts"
-  );
-  return data.accounts ?? [];
+  return pierreRequest<PierreAccount[]>("/get-accounts");
 }
 
 export async function getBalance(): Promise<PierreBalance> {
@@ -71,25 +67,7 @@ export async function getTransactions(params?: {
   if (params?.categories) queryParams.categories = params.categories;
   if (params?.accountType) queryParams.accountType = params.accountType;
 
-  const data = await pierreRequest<{ transactions: PierreTransaction[] }>(
-    "/get-transactions",
-    queryParams
-  );
-  return data.transactions ?? [];
-}
-
-export async function getExpensiveCategories(params?: {
-  startDate?: string;
-  endDate?: string;
-}): Promise<PierreCategoriesResponse> {
-  const queryParams: Record<string, string> = {};
-  if (params?.startDate) queryParams.startDate = params.startDate;
-  if (params?.endDate) queryParams.endDate = params.endDate;
-
-  return pierreRequest<PierreCategoriesResponse>(
-    "/get-expensive-categories",
-    queryParams
-  );
+  return pierreRequest<PierreTransaction[]>("/get-transactions", queryParams);
 }
 
 export async function triggerManualSync(): Promise<PierreSyncResult> {

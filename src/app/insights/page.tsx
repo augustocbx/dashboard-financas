@@ -41,7 +41,7 @@ export default function InsightsPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center text-muted-foreground">
-        Loading...
+        Carregando...
       </div>
     );
   }
@@ -50,7 +50,7 @@ export default function InsightsPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Lightbulb className="h-6 w-6 text-warning" />
-        <h1 className="text-2xl font-bold">Financial Insights</h1>
+        <h1 className="text-2xl font-bold">Insights Financeiros</h1>
       </div>
 
       {insights.length > 0 ? (
@@ -77,7 +77,7 @@ export default function InsightsPage() {
       ) : (
         <Card>
           <div className="flex h-40 items-center justify-center text-muted-foreground">
-            No insights yet. Sync more data to generate insights.
+            Nenhum insight ainda. Sincronize mais dados para gerar insights.
           </div>
         </Card>
       )}

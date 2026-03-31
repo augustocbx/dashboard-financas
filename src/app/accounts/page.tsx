@@ -25,10 +25,10 @@ const typeIcons: Record<string, React.ReactNode> = {
 };
 
 const typeLabels: Record<string, string> = {
-  BANK: "Bank Accounts",
-  CREDIT: "Credit Cards",
-  INVESTMENT: "Investments",
-  LOAN: "Loans",
+  BANK: "Contas Bancárias",
+  CREDIT: "Cartões de Crédito",
+  INVESTMENT: "Investimentos",
+  LOAN: "Empréstimos",
 };
 
 export default function AccountsPage() {
@@ -47,7 +47,7 @@ export default function AccountsPage() {
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center text-muted-foreground">
-        Loading...
+        Carregando...
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold">Accounts</h1>
+      <h1 className="text-2xl font-bold">Contas</h1>
 
       {Object.entries(grouped).map(([type, accts]) => (
         <div key={type} className="space-y-4">
@@ -107,7 +107,7 @@ export default function AccountsPage() {
       {accounts.length === 0 && (
         <Card>
           <div className="flex h-40 items-center justify-center text-muted-foreground">
-            No accounts found. Sync with Pierre to get started.
+            Nenhuma conta encontrada. Sincronize com Pierre para começar.
           </div>
         </Card>
       )}
