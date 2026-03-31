@@ -113,6 +113,7 @@ export interface TransactionFilters {
   category?: string;
   accountName?: string;
   type?: string;
+  excludeCategories?: string[];
   limit?: number;
   offset?: number;
 }
@@ -140,6 +141,11 @@ export function getTransactions(filters: TransactionFilters = {}) {
   if (filters.type) {
     conditions.push("type = ?");
     params.push(filters.type);
+  }
+  if (filters.excludeCategories && filters.excludeCategories.length > 0) {
+    const placeholders = filters.excludeCategories.map(() => "?").join(", ");
+    conditions.push(`category NOT IN (${placeholders})`);
+    params.push(...filters.excludeCategories);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";

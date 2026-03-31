@@ -34,9 +34,21 @@ export function TransactionModal({ month, onClose }: Props) {
     if (!month) return;
     let cancelled = false;
     (async () => {
+      // Fetch excluded categories to match chart filter
+      const exRes = await fetch("/api/excluded-categories");
+      const exJson = await exRes.json();
+      const excluded = exJson.success ? exJson.data.excluded.join(",") : "";
+
       const startDate = `${month}-01`;
       const endDate = lastDayOfMonth(month);
-      const res = await fetch(`/api/transactions?startDate=${startDate}&endDate=${endDate}&limit=500`);
+      const params = new URLSearchParams({
+        startDate,
+        endDate,
+        limit: "500",
+      });
+      if (excluded) params.set("excludeCategories", excluded);
+
+      const res = await fetch(`/api/transactions?${params}`);
       const json = await res.json();
       if (!cancelled) {
         if (json.success) setTransactions(json.data.transactions);

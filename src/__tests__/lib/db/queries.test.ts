@@ -322,6 +322,20 @@ describe("getTransactions", () => {
     expect(transactions).toEqual([]);
     expect(total).toBe(0);
   });
+
+  it("excludes categories when excludeCategories filter is set", () => {
+    testDb.exec("DELETE FROM transactions");
+    upsertTransaction(makeTransaction({ id: "ex-1", category: "Food", amount: -100 }));
+    upsertTransaction(makeTransaction({ id: "ex-2", category: "Renda fixa", amount: -5000 }));
+    upsertTransaction(makeTransaction({ id: "ex-3", category: "Transferências", amount: -2000 }));
+    upsertTransaction(makeTransaction({ id: "ex-4", category: "Transport", amount: -50 }));
+
+    const { transactions, total } = getTransactions({
+      excludeCategories: ["Renda fixa", "Transferências"],
+    });
+    expect(total).toBe(2);
+    expect(transactions.every((t) => !["Renda fixa", "Transferências"].includes(t.category))).toBe(true);
+  });
 });
 
 describe("getCategories", () => {

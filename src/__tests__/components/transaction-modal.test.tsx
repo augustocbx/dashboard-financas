@@ -47,15 +47,20 @@ describe("TransactionModal", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() =>
-        Promise.resolve({
+      vi.fn((url: string) => {
+        if (url.includes("excluded-categories")) {
+          return Promise.resolve({
+            json: () => Promise.resolve({ success: true, data: { excluded: [] } }),
+          });
+        }
+        return Promise.resolve({
           json: () =>
             Promise.resolve({
               success: true,
               data: { transactions: mockTransactions, total: 2 },
             }),
-        })
-      ) as unknown as typeof fetch
+        });
+      }) as unknown as typeof fetch
     );
   });
 

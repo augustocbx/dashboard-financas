@@ -23,11 +23,14 @@ interface Props {
 }
 
 export function MonthlyChart({ data, onBarClick }: Props) {
-  const formatted = data.map((d) => ({
-    ...d,
-    fullMonth: d.month,
-    month: d.month.slice(5),
-  }));
+  const formatted = data.map((d) => {
+    const [year, mon] = d.month.split("-");
+    return {
+      ...d,
+      fullMonth: d.month,
+      label: `${mon}/${year.slice(2)}`,
+    };
+  });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleClick = (entry: any) => {
@@ -40,7 +43,7 @@ export function MonthlyChart({ data, onBarClick }: Props) {
     <ResponsiveContainer width="100%" height={300}>
       <BarChart data={formatted} style={{ cursor: onBarClick ? "pointer" : undefined }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-        <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
+        <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
         <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
         <Tooltip
           contentStyle={{
