@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { AlertTriangle, CheckCircle, Info, ArrowUp, Lightbulb } from "lucide-react";
 
 interface Insight {

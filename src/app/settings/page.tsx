@@ -12,7 +12,7 @@ export default function SettingsPage() {
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(true);
 
-  async function fetchData() {
+  const fetchData = async () => {
     const res = await fetch("/api/excluded-categories");
     const json = await res.json();
     if (json.success) {
@@ -20,10 +20,20 @@ export default function SettingsPage() {
       setAllCategories(json.data.all);
     }
     setLoading(false);
-  }
+  };
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/excluded-categories");
+      const json = await res.json();
+      if (!cancelled && json.success) {
+        setExcluded(json.data.excluded);
+        setAllCategories(json.data.all);
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   async function handleAdd() {

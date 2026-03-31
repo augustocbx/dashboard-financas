@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardHeader, CardTitle, CardValue } from "@/components/ui/card";
+import { Card, CardValue } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
 import { Building2, CreditCard, Landmark, PiggyBank } from "lucide-react";
 

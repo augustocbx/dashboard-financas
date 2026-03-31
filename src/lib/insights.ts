@@ -176,7 +176,7 @@ export function generateInsights(): Insight[] {
          AND t.description NOT LIKE '%GASTOS CARTAO%'
          AND t.description NOT LIKE '%PAGAMENTO%CREDITO%'
          AND t.description NOT LIKE '%DOCTO:%'
-         AND ${ecf.sql}
+         AND ${ecf.sql.replace('category', 't.category')}
        ORDER BY ABS(t.amount) DESC
        LIMIT 3`
     )

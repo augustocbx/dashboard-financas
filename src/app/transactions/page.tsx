@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -36,31 +36,32 @@ export default function TransactionsPage() {
     type: "",
   });
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (filters.startDate) params.set("startDate", filters.startDate);
-    if (filters.endDate) params.set("endDate", filters.endDate);
-    if (filters.category) params.set("category", filters.category);
-    if (filters.accountName) params.set("accountName", filters.accountName);
-    if (filters.type) params.set("type", filters.type);
-    params.set("limit", String(PAGE_SIZE));
-    params.set("offset", String(page * PAGE_SIZE));
-
-    const res = await fetch(`/api/transactions?${params}`);
-    const json = await res.json();
-    if (json.success) {
-      setTransactions(json.data.transactions);
-      setTotal(json.data.total);
-      setCategories(json.data.categories);
-      setAccountNames(json.data.accountNames);
-    }
-    setLoading(false);
-  }, [filters, page]);
-
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (filters.startDate) params.set("startDate", filters.startDate);
+      if (filters.endDate) params.set("endDate", filters.endDate);
+      if (filters.category) params.set("category", filters.category);
+      if (filters.accountName) params.set("accountName", filters.accountName);
+      if (filters.type) params.set("type", filters.type);
+      params.set("limit", String(PAGE_SIZE));
+      params.set("offset", String(page * PAGE_SIZE));
+
+      const res = await fetch(`/api/transactions?${params}`);
+      const json = await res.json();
+      if (!cancelled && json.success) {
+        setTransactions(json.data.transactions);
+        setTotal(json.data.total);
+        setCategories(json.data.categories);
+        setAccountNames(json.data.accountNames);
+      }
+      if (!cancelled) setLoading(false);
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [filters, page]);
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
