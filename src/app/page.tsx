@@ -1,65 +1,232 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { Card, CardHeader, CardTitle, CardValue } from "@/components/ui/card";
+import { MonthlyChart } from "@/components/charts/monthly-chart";
+import { CategoryChart } from "@/components/charts/category-chart";
+import { BalanceChart } from "@/components/charts/balance-chart";
+import { formatCurrency } from "@/lib/utils";
+import {
+  Wallet,
+  TrendingDown,
+  TrendingUp,
+  PiggyBank,
+  AlertTriangle,
+  CheckCircle,
+  Info,
+  ArrowUp,
+} from "lucide-react";
+
+interface DashboardData {
+  totalBalance: number;
+  totalInvested: number;
+  totalExpenses: number;
+  totalIncome: number;
+  expensesByCategory: Array<{ category: string; total: number; count: number }>;
+  monthlyTotals: Array<{ month: string; income: number; expenses: number }>;
+  balanceHistory: Array<{ date: string; total_balance: number }>;
+  insights: Array<{
+    type: "warning" | "info" | "success" | "trend";
+    title: string;
+    description: string;
+    value?: string;
+  }>;
+  lastSync?: { completed_at: string };
+}
+
+export default function DashboardPage() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/dashboard")
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) setData(json.data);
+        else setError(json.error);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex h-[50vh] items-center justify-center">
+        <div className="text-muted-foreground">Loading dashboard...</div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
+        <p className="text-destructive">{error || "Failed to load data"}</p>
+        <p className="text-sm text-muted-foreground">
+          Click &quot;Sync with Pierre&quot; in the sidebar to fetch your data.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        {data.lastSync && (
+          <span className="text-xs text-muted-foreground">
+            Last sync: {new Date(data.lastSync.completed_at).toLocaleString("pt-BR")}
+          </span>
+        )}
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between mb-2">
+            <CardTitle>Total Balance</CardTitle>
+            <Wallet className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardValue className="text-primary">
+            {formatCurrency(data.totalBalance)}
+          </CardValue>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between mb-2">
+            <CardTitle>Expenses (month)</CardTitle>
+            <TrendingDown className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardValue className="text-destructive">
+            {formatCurrency(data.totalExpenses)}
+          </CardValue>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between mb-2">
+            <CardTitle>Income (month)</CardTitle>
+            <TrendingUp className="h-4 w-4 text-success" />
+          </CardHeader>
+          <CardValue className="text-success">
+            {formatCurrency(data.totalIncome)}
+          </CardValue>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between mb-2">
+            <CardTitle>Total Invested</CardTitle>
+            <PiggyBank className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardValue className="text-accent">
+            {formatCurrency(data.totalInvested)}
+          </CardValue>
+        </Card>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-foreground">
+              Monthly Income vs Expenses
+            </CardTitle>
+          </CardHeader>
+          {data.monthlyTotals.length > 0 ? (
+            <MonthlyChart data={data.monthlyTotals} />
+          ) : (
+            <EmptyState />
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-foreground">
+              Expenses by Category
+            </CardTitle>
+          </CardHeader>
+          {data.expensesByCategory.length > 0 ? (
+            <CategoryChart data={data.expensesByCategory} />
+          ) : (
+            <EmptyState />
+          )}
+        </Card>
+      </div>
+
+      {/* Balance History */}
+      {data.balanceHistory.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-foreground">
+              Balance Evolution
+            </CardTitle>
+          </CardHeader>
+          <BalanceChart data={data.balanceHistory} />
+        </Card>
+      )}
+
+      {/* Insights */}
+      {data.insights.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-foreground">
+              Insights
+            </CardTitle>
+          </CardHeader>
+          <div className="space-y-3">
+            {data.insights.map((insight, i) => (
+              <InsightCard key={i} insight={insight} />
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function InsightCard({
+  insight,
+}: {
+  insight: {
+    type: "warning" | "info" | "success" | "trend";
+    title: string;
+    description: string;
+    value?: string;
+  };
+}) {
+  const icons = {
+    warning: <AlertTriangle className="h-5 w-5 text-warning" />,
+    info: <Info className="h-5 w-5 text-primary" />,
+    success: <CheckCircle className="h-5 w-5 text-success" />,
+    trend: <ArrowUp className="h-5 w-5 text-accent" />,
+  };
+
+  const bg = {
+    warning: "bg-warning/10 border-warning/20",
+    info: "bg-primary/10 border-primary/20",
+    success: "bg-success/10 border-success/20",
+    trend: "bg-accent/10 border-accent/20",
+  };
+
+  return (
+    <div className={`flex items-start gap-3 rounded-lg border p-4 ${bg[insight.type]}`}>
+      {icons[insight.type]}
+      <div className="flex-1">
+        <div className="flex items-center justify-between">
+          <h4 className="font-medium">{insight.title}</h4>
+          {insight.value && (
+            <span className="text-sm font-bold">{insight.value}</span>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <p className="text-sm text-muted-foreground">{insight.description}</p>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
+      No data yet. Sync with Pierre to get started.
     </div>
   );
 }
