@@ -7,8 +7,11 @@
         "mcp-remote",
         "https://pierre.finance/mcp",
         "--header",
-        "Authorization:Bearer sk-L3KgNUIqLCRAIm9mmvV836wfkrU9fPyg"
-      ]
+        "Authorization:${TOKEN}"
+      ],
+      "env": {
+        "TOKEN": "Bearer sk-L3KgNUIqLCRAIm9mmvV836wfkrU9fPyg"
+      }
     }
   }
 }

@@ -7,7 +7,9 @@ services:
       - .env.local
     volumes:
       - app-data:/app/data
+      - claude-home:/home/nextjs
     restart: unless-stopped
 
 volumes:
   app-data:
+  claude-home:
