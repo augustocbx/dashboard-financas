@@ -5,8 +5,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const investments = db.getAccountsByType("INVESTMENT");
-    const totalInvested = investments.reduce((sum, a) => sum + a.balance, 0);
+    const totalInvested = db.getTotalInvested();
+    const investments = db.getInvestmentBreakdown();
 
     return NextResponse.json({
       success: true,

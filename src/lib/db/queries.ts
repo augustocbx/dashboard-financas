@@ -215,6 +215,60 @@ export function removeExcludedCategory(category: string) {
     .run(category);
 }
 
+// ── Investment Categories ──
+
+export function getInvestmentCategories(): string[] {
+  const rows = getDb()
+    .prepare("SELECT category FROM investment_categories ORDER BY category")
+    .all() as Array<{ category: string }>;
+  return rows.map((r) => r.category);
+}
+
+export function getTotalInvested(): number {
+  const cats = getInvestmentCategories();
+  if (cats.length === 0) return 0;
+  const placeholders = cats.map(() => "?").join(", ");
+
+  // Net invested = total applications (DEBIT to investment categories)
+  // minus redemptions (CREDIT from investment categories)
+  const row = getDb()
+    .prepare(
+      `SELECT
+         COALESCE(SUM(CASE WHEN type = 'DEBIT' THEN ABS(amount) ELSE 0 END), 0) as applied,
+         COALESCE(SUM(CASE WHEN type = 'CREDIT' THEN amount ELSE 0 END), 0) as redeemed
+       FROM transactions
+       WHERE category IN (${placeholders})`
+    )
+    .get(...cats) as { applied: number; redeemed: number };
+
+  return Math.max(0, row.applied - row.redeemed);
+}
+
+export function getInvestmentBreakdown() {
+  const cats = getInvestmentCategories();
+  if (cats.length === 0) return [];
+  const placeholders = cats.map(() => "?").join(", ");
+
+  const rows = getDb()
+    .prepare(
+      `SELECT category,
+        COALESCE(SUM(CASE WHEN type = 'DEBIT' THEN ABS(amount) ELSE 0 END), 0) as applied,
+        COALESCE(SUM(CASE WHEN type = 'CREDIT' THEN amount ELSE 0 END), 0) as redeemed
+       FROM transactions
+       WHERE category IN (${placeholders})
+       GROUP BY category
+       ORDER BY applied DESC`
+    )
+    .all(...cats) as Array<{ category: string; applied: number; redeemed: number }>;
+
+  return rows.map((r) => ({
+    category: r.category,
+    applied: r.applied,
+    redeemed: r.redeemed,
+    balance: r.applied - r.redeemed,
+  }));
+}
+
 // ── Aggregations ──
 
 function expenseCategoryFilter(): { sql: string; params: string[] } {
@@ -328,13 +382,41 @@ export function upsertBalanceHistory(date: string, totalBalance: number, snapsho
 }
 
 export function getBalanceHistory(months = 12) {
-  return getDb()
+  // Build balance history from current balance + monthly net flows
+  // This reconstructs past balances by working backwards from today
+  const accounts = getAllAccounts();
+  const currentBalance = accounts
+    .filter((a) => a.account_type === "BANK")
+    .reduce((sum, a) => sum + a.balance, 0);
+
+  const monthlyFlows = getDb()
     .prepare(
-      `SELECT date, total_balance FROM balance_history
-       WHERE date >= date('now', ?)
-       ORDER BY date`
+      `SELECT
+         strftime('%Y-%m', date) as month,
+         SUM(amount) as net_flow
+       FROM transactions
+       WHERE account_type = 'BANK'
+         AND date >= date('now', ?)
+       GROUP BY month
+       ORDER BY month DESC`
     )
-    .all(`-${months} months`) as Array<{ date: string; total_balance: number }>;
+    .all(`-${months} months`) as Array<{ month: string; net_flow: number }>;
+
+  if (monthlyFlows.length === 0) return [];
+
+  // Work backwards from current balance
+  const history: Array<{ date: string; total_balance: number }> = [];
+  let balance = currentBalance;
+
+  for (const flow of monthlyFlows) {
+    history.unshift({
+      date: `${flow.month}-01`,
+      total_balance: Math.round(balance * 100) / 100,
+    });
+    balance -= flow.net_flow;
+  }
+
+  return history;
 }
 
 // ── Sync Log ──

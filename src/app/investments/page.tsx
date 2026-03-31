@@ -14,12 +14,10 @@ import {
 } from "recharts";
 
 interface Investment {
-  account_id: string;
-  provider_code: string;
-  account_name: string;
+  category: string;
+  applied: number;
+  redeemed: number;
   balance: number;
-  currency_code: string;
-  marketing_name: string;
 }
 
 const COLORS = [
@@ -58,10 +56,12 @@ export default function InvestmentsPage() {
     );
   }
 
-  const chartData = investments.map((inv) => ({
-    name: inv.account_name,
-    value: inv.balance,
-  }));
+  const chartData = investments
+    .filter((inv) => inv.balance > 0)
+    .map((inv) => ({
+      name: inv.category,
+      value: inv.balance,
+    }));
 
   return (
     <div className="space-y-6">
@@ -79,42 +79,43 @@ export default function InvestmentsPage() {
 
       {investments.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base font-semibold text-foreground">
-                Distribuição
-              </CardTitle>
-            </CardHeader>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label={({ name, percent }) =>
-                    `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
-                  }
-                  labelLine={false}
-                >
-                  {chartData.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--card)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 8,
-                  }}
-                  formatter={(value) => formatCurrency(Number(value))}
-                />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </Card>
+          {chartData.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base font-semibold text-foreground">
+                  Distribuição
+                </CardTitle>
+              </CardHeader>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={95}
+                    paddingAngle={2}
+                    label={false}
+                  >
+                    {chartData.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 8,
+                    }}
+                    formatter={(value) => formatCurrency(Number(value))}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -125,18 +126,17 @@ export default function InvestmentsPage() {
             <div className="space-y-3">
               {investments.map((inv) => (
                 <div
-                  key={inv.account_id}
+                  key={inv.category}
                   className="flex items-center justify-between rounded-lg border border-border p-3"
                 >
                   <div>
-                    <p className="font-medium">{inv.account_name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {inv.provider_code}
-                      {inv.marketing_name ? ` - ${inv.marketing_name}` : ""}
+                    <p className="font-medium">{inv.category}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Aplicado: {formatCurrency(inv.applied)} | Resgatado: {formatCurrency(inv.redeemed)}
                     </p>
                   </div>
-                  <span className="font-bold">
-                    {formatCurrency(inv.balance, inv.currency_code)}
+                  <span className={`font-bold ${inv.balance > 0 ? "text-success" : "text-destructive"}`}>
+                    {formatCurrency(inv.balance)}
                   </span>
                 </div>
               ))}

@@ -39,31 +39,40 @@ export async function syncAll() {
     db.logSync("accounts", "error", 0, msg);
   }
 
-  // Sync transactions (last 6 months)
+  // Sync transactions in yearly chunks (up to 5 years back)
   try {
-    const endDate = format(new Date(), "yyyy-MM-dd");
-    const startDate = format(
-      new Date(Date.now() - 180 * 24 * 60 * 60 * 1000),
-      "yyyy-MM-dd"
-    );
-    const transactions = await pierre.getTransactions({ startDate, endDate });
-    for (const tx of transactions) {
-      db.upsertTransaction({
-        id: tx.id,
-        description: tx.description,
-        category: tx.category,
-        currency_code: tx.currency_code,
-        amount: parseFloat(tx.amount),
-        balance: 0,
-        date: tx.date.slice(0, 10),
-        type: tx.type,
-        status: tx.status,
-        account_name: tx.account_name,
-        account_type: tx.account_type,
-        account_subtype: tx.account_subtype,
-        account_marketing_name: tx.item_bank_name ?? "",
+    const now = new Date();
+    const YEARS_BACK = 5;
+
+    for (let i = 0; i < YEARS_BACK; i++) {
+      const chunkEnd = i === 0
+        ? format(now, "yyyy-MM-dd")
+        : format(new Date(now.getFullYear() - i, 11, 31), "yyyy-MM-dd");
+      const chunkStart = format(new Date(now.getFullYear() - i, 0, 1), "yyyy-MM-dd");
+
+      const transactions = await pierre.getTransactions({
+        startDate: chunkStart,
+        endDate: chunkEnd,
       });
-      results.transactions++;
+
+      for (const tx of transactions) {
+        db.upsertTransaction({
+          id: tx.id,
+          description: tx.description,
+          category: tx.category,
+          currency_code: tx.currency_code,
+          amount: parseFloat(tx.amount),
+          balance: 0,
+          date: tx.date.slice(0, 10),
+          type: tx.type,
+          status: tx.status,
+          account_name: tx.account_name,
+          account_type: tx.account_type,
+          account_subtype: tx.account_subtype,
+          account_marketing_name: tx.item_bank_name ?? "",
+        });
+        results.transactions++;
+      }
     }
     db.logSync("transactions", "success", results.transactions);
   } catch (e) {

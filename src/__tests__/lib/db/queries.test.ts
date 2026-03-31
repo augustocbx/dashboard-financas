@@ -566,33 +566,48 @@ describe("upsertBalanceHistory", () => {
 });
 
 describe("getBalanceHistory", () => {
-  it("returns balance history within the given months", () => {
-    const now = new Date();
-    const today = now.toISOString().slice(0, 10);
-    upsertBalanceHistory(today, 5000);
+  it("computes balance history from current balance and transaction flows", () => {
+    // Insert a BANK account with current balance
+    upsertAccount({
+      account_id: "bank-hist",
+      provider_code: "TEST",
+      account_name: "Test Bank",
+      account_type: "BANK",
+      account_subtype: "CHECKING",
+      balance: 10000,
+      currency_code: "BRL",
+      marketing_name: "",
+    });
 
-    const history = getBalanceHistory(1);
-    expect(history).toHaveLength(1);
-    expect(history[0].total_balance).toBe(5000);
+    // Insert bank transactions this month
+    const now = new Date();
+    const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    upsertTransaction({
+      id: "bh-1",
+      description: "Income",
+      category: "Salary",
+      currency_code: "BRL",
+      amount: 5000,
+      balance: 0,
+      date: `${thisMonth}-05`,
+      type: "CREDIT",
+      status: "POSTED",
+      account_name: "Test Bank",
+      account_type: "BANK",
+      account_subtype: "CHECKING",
+      account_marketing_name: "",
+    });
+
+    const history = getBalanceHistory(3);
+    expect(history.length).toBeGreaterThan(0);
+    // The most recent entry should reflect the current balance
+    const last = history[history.length - 1];
+    expect(last.total_balance).toBe(10000);
   });
 
-  it("excludes old records outside the month range", () => {
-    upsertBalanceHistory("2020-01-01", 1000);
-    const history = getBalanceHistory(1);
-    expect(history).toHaveLength(0);
-  });
-
-  it("returns records ordered by date", () => {
-    const now = new Date();
-    const today = now.toISOString().slice(0, 10);
-    const yesterday = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
-
-    upsertBalanceHistory(today, 6000);
-    upsertBalanceHistory(yesterday, 5000);
-
-    const history = getBalanceHistory(1);
-    expect(history[0].date).toBe(yesterday);
-    expect(history[1].date).toBe(today);
+  it("returns empty array when no bank transactions exist", () => {
+    const history = getBalanceHistory(3);
+    expect(history).toEqual([]);
   });
 });
 

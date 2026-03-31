@@ -100,7 +100,8 @@ describe("syncAll", () => {
     const result = await syncAll();
 
     expect(result.accounts).toBe(1);
-    expect(result.transactions).toBe(1);
+    // Transactions are fetched in yearly chunks (5 years), so 1 tx * 5 chunks = 5
+    expect(result.transactions).toBe(5);
     expect(result.balance).toBe(true);
     expect(result.errors).toEqual([]);
   });
@@ -235,7 +236,7 @@ describe("syncAll", () => {
     await syncAll();
 
     expect(mockDb.logSync).toHaveBeenCalledWith("accounts", "success", 1);
-    expect(mockDb.logSync).toHaveBeenCalledWith("transactions", "success", 1);
+    expect(mockDb.logSync).toHaveBeenCalledWith("transactions", "success", 5);
     expect(mockDb.logSync).toHaveBeenCalledWith("balance", "success", 1);
   });
 
@@ -325,9 +326,10 @@ describe("syncAll", () => {
     const result = await syncAll();
 
     expect(result.accounts).toBe(3);
-    expect(result.transactions).toBe(2);
+    // 2 transactions * 5 yearly chunks = 10
+    expect(result.transactions).toBe(10);
     expect(mockDb.upsertAccount).toHaveBeenCalledTimes(3);
-    expect(mockDb.upsertTransaction).toHaveBeenCalledTimes(2);
+    expect(mockDb.upsertTransaction).toHaveBeenCalledTimes(10);
   });
 
   it("uses empty string for marketing_name when null", async () => {

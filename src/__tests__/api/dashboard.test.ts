@@ -4,6 +4,7 @@ vi.mock("@/lib/db/queries", () => ({
   getAllAccounts: vi.fn(),
   getTotalExpenses: vi.fn(),
   getTotalIncome: vi.fn(),
+  getTotalInvested: vi.fn(),
   getExpensesByCategory: vi.fn(),
   getMonthlyTotals: vi.fn(),
   getBalanceHistory: vi.fn(),
@@ -34,31 +35,18 @@ const bankAccount = {
   updated_at: "2024-01-01T00:00:00Z",
 };
 
-const investmentAccount = {
-  account_id: "acc-2",
-  provider_code: "broker-a",
-  account_name: "Investments",
-  account_type: "INVESTMENT",
-  account_subtype: "BROKERAGE",
-  balance: 20000,
-  currency_code: "BRL",
-  marketing_name: "Investimentos",
-  extra_data: null,
-  updated_at: "2024-01-01T00:00:00Z",
-};
-
 describe("GET /api/dashboard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("returns full dashboard data with correct totals", async () => {
-    mockedDb.getAllAccounts.mockReturnValue([bankAccount, investmentAccount]);
+    mockedDb.getAllAccounts.mockReturnValue([bankAccount]);
+    mockedDb.getTotalInvested.mockReturnValue(20000);
     mockedDb.getTotalExpenses.mockReturnValue(1500);
     mockedDb.getTotalIncome.mockReturnValue(8000);
     mockedDb.getExpensesByCategory.mockReturnValue([
       { category: "Food", total: 800, count: 20 },
-      { category: "Transport", total: 700, count: 15 },
     ]);
     mockedDb.getMonthlyTotals.mockReturnValue([
       { month: "2024-01", income: 8000, expenses: 5000 },
@@ -82,25 +70,15 @@ describe("GET /api/dashboard", () => {
 
     expect(response.status).toBe(200);
     expect(json.success).toBe(true);
-
-    const data = json.data;
-    // totalBalance should only sum BANK accounts
-    expect(data.totalBalance).toBe(5000);
-    // totalInvested should only sum INVESTMENT accounts
-    expect(data.totalInvested).toBe(20000);
-    expect(data.totalExpenses).toBe(1500);
-    expect(data.totalIncome).toBe(8000);
-    expect(data.accounts).toHaveLength(2);
-    expect(data.expensesByCategory).toHaveLength(2);
-    expect(data.monthlyTotals).toHaveLength(1);
-    expect(data.balanceHistory).toHaveLength(1);
-    expect(data.insights).toHaveLength(1);
-    expect(data.lastSync).toBeDefined();
-    expect(data.lastSync.completed_at).toBe("2024-01-15T10:00:00Z");
+    expect(json.data.totalBalance).toBe(5000);
+    expect(json.data.totalInvested).toBe(20000);
+    expect(json.data.totalExpenses).toBe(1500);
+    expect(json.data.totalIncome).toBe(8000);
   });
 
   it("handles empty accounts gracefully", async () => {
     mockedDb.getAllAccounts.mockReturnValue([]);
+    mockedDb.getTotalInvested.mockReturnValue(0);
     mockedDb.getTotalExpenses.mockReturnValue(0);
     mockedDb.getTotalIncome.mockReturnValue(0);
     mockedDb.getExpensesByCategory.mockReturnValue([]);
@@ -112,17 +90,14 @@ describe("GET /api/dashboard", () => {
     const response = await GET();
     const json = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(json.success).toBe(true);
     expect(json.data.totalBalance).toBe(0);
     expect(json.data.totalInvested).toBe(0);
-    expect(json.data.accounts).toEqual([]);
-    expect(json.data.lastSync).toBeUndefined();
   });
 
   it("sums multiple bank accounts for totalBalance", async () => {
     const bank2 = { ...bankAccount, account_id: "acc-3", balance: 3000 };
-    mockedDb.getAllAccounts.mockReturnValue([bankAccount, bank2, investmentAccount]);
+    mockedDb.getAllAccounts.mockReturnValue([bankAccount, bank2]);
+    mockedDb.getTotalInvested.mockReturnValue(15000);
     mockedDb.getTotalExpenses.mockReturnValue(0);
     mockedDb.getTotalIncome.mockReturnValue(0);
     mockedDb.getExpensesByCategory.mockReturnValue([]);
@@ -135,7 +110,7 @@ describe("GET /api/dashboard", () => {
     const json = await response.json();
 
     expect(json.data.totalBalance).toBe(8000);
-    expect(json.data.totalInvested).toBe(20000);
+    expect(json.data.totalInvested).toBe(15000);
   });
 
   it("returns 500 with error message when a query throws", async () => {

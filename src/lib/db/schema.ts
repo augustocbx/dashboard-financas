@@ -79,7 +79,33 @@ function initSchema(db: Database.Database) {
     CREATE TABLE IF NOT EXISTS excluded_categories (
       category TEXT PRIMARY KEY
     );
+
+    CREATE TABLE IF NOT EXISTS services (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      domain TEXT,
+      keywords TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS investment_categories (
+      category TEXT PRIMARY KEY
+    );
   `);
+
+  // Seed default investment categories
+  const investDefaults = [
+    "Renda fixa",
+    "Investimentos",
+    "Fundos multimercado",
+    "Investimento automático",
+  ];
+  const insertInv = db.prepare(
+    "INSERT OR IGNORE INTO investment_categories (category) VALUES (?)"
+  );
+  for (const cat of investDefaults) {
+    insertInv.run(cat);
+  }
 
   // Seed default excluded categories
   const defaults = [

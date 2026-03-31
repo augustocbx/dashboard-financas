@@ -8,6 +8,7 @@ import {
   Wallet,
   TrendingUp,
   Lightbulb,
+  Globe,
   Settings,
   RefreshCw,
   Check,
@@ -22,6 +23,7 @@ const nav = [
   { href: "/accounts", label: "Contas", icon: Wallet },
   { href: "/investments", label: "Investimentos", icon: TrendingUp },
   { href: "/insights", label: "Insights", icon: Lightbulb },
+  { href: "/services", label: "Serviços", icon: Globe },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];
 

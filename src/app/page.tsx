@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardValue } from "@/components/ui/card";
 import { MonthlyChart } from "@/components/charts/monthly-chart";
 import { CategoryChart } from "@/components/charts/category-chart";
 import { BalanceChart } from "@/components/charts/balance-chart";
+import { TransactionModal } from "@/components/transaction-modal";
 import { formatCurrency } from "@/lib/utils";
 import {
   Wallet,
@@ -38,6 +39,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/dashboard")
@@ -132,7 +134,7 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           {data.monthlyTotals.length > 0 ? (
-            <MonthlyChart data={data.monthlyTotals} />
+            <MonthlyChart data={data.monthlyTotals} onBarClick={setSelectedMonth} />
           ) : (
             <EmptyState />
           )}
@@ -179,6 +181,10 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
+      <TransactionModal
+        month={selectedMonth}
+        onClose={() => setSelectedMonth(null)}
+      />
     </div>
   );
 }

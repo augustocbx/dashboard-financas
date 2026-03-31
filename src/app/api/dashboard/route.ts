@@ -15,9 +15,7 @@ export async function GET() {
     const totalBalance = accounts
       .filter((a) => a.account_type === "BANK")
       .reduce((sum, a) => sum + a.balance, 0);
-    const totalInvested = accounts
-      .filter((a) => a.account_type === "INVESTMENT")
-      .reduce((sum, a) => sum + a.balance, 0);
+    const totalInvested = db.getTotalInvested();
 
     const totalExpenses = db.getTotalExpenses(monthStart, today);
     const totalIncome = db.getTotalIncome(monthStart, today);
